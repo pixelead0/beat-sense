@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espiral de Energía - BeatSenseAI</title>
+    <link rel="stylesheet" href="visualizer-common.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="back-btn" onclick="goBack()">← Volver</button>
+            <h1>🌀 Espiral de Energía</h1>
+        </div>
+        <!-- Controles de audio mejorados -->
+        <div class="audio-controls">
+            <div class="seek-bar-container" id="seekBarContainer">
+                <div class="seek-bar" id="seekBar"><div class="seek-bar-handle"></div></div>
+            </div>
+            <div class="control-group">
+                <button class="control-btn secondary" onclick="skipBackward()" title="Retroceder 10s">⏪ -10s</button>
+                <button class="control-btn" id="playBtn" onclick="playAudio()">▶️ Reproducir</button>
+                <button class="control-btn pause" id="pauseBtn" onclick="pauseAudio()" style="display: none;">⏸️ Pausa</button>
+                <button class="control-btn secondary" onclick="skipForward()" title="Avanzar 10s">+10s ⏩</button>
+                <button class="control-btn stop" id="stopBtn" onclick="stopAudio()">⏹️ Detener</button>
+            </div>
+            <div class="control-group">
+                <label>Volumen:</label>
+                <div class="volume-control">
+                    <span>🔇</span>
+                    <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+                    <span>🔊</span>
+                    <span id="volumeDisplay" style="min-width: 50px; text-align: center;">100%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label>Velocidad:</label>
+                <div class="speed-control">
+                    <select id="speedSelect" class="speed-select" onchange="setPlaybackSpeed(this.value)">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1.0" selected>1.0x (Normal)</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2.0">2.0x</option>
+                    </select>
+                </div>
+                <div class="time-display-large" id="timeDisplayLarge">0:00 / 0:00</div>
+            </div>
+        </div>
+        <div class="visualizer-container">
+            <canvas id="visualizerCanvas"></canvas>
+        </div>
+        <div class="timeline" id="timeline"><div class="timeline-progress" id="timelineProgress"></div></div>
+        <div class="info-panel">
+            <div class="info-item"><div class="info-label">BPM</div><div class="info-value" id="bpmDisplay">-</div></div>
+            <div class="info-item"><div class="info-label">Tiempo</div><div class="info-value" id="timeDisplay">0:00 / 0:00</div></div>
+            <div class="info-item"><div class="info-label">Beats</div><div class="info-value" id="beatsCount">0</div></div>
+            <div class="info-item"><div class="info-label">Onsets</div><div class="info-value" id="onsetsCount">0</div></div>
+        </div>
+        <div class="error" id="error"></div>
+    </div>
+    <script src="visualizer-base.js"></script>
+    <script>
+        let rotation = 0;
+        let spirals = [];
+        
+        function triggerEffect(type) {
+            const colors = type === 'beat' ? '#ff6b6b' : type === 'onset' ? '#4ecdc4' : '#ffd93d';
+            spirals.push({ radius: 0, maxRadius: Math.max(canvas.width, canvas.height) * 0.7, color: colors, alpha: 1, rotation: 0 });
+        }
+        
+        function drawVisualization(currentTime) {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            rotation += 0.02;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // Dibujar espirales activas
+            spirals = spirals.filter(spiral => {
+                spiral.radius += 2;
+                spiral.rotation += 0.05;
+                spiral.alpha -= 0.01;
+                
+                if (spiral.alpha > 0 && spiral.radius < spiral.maxRadius) {
+                    ctx.save();
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(spiral.rotation);
+                    
+                    ctx.strokeStyle = spiral.color.replace(')', `, ${spiral.alpha})`).replace('rgb', 'rgba');
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    
+                    for (let angle = 0; angle < Math.PI * 8; angle += 0.1) {
+                        const r = (spiral.radius / (Math.PI * 8)) * angle;
+                        const x = Math.cos(angle) * r;
+                        const y = Math.sin(angle) * r;
+                        if (angle === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                    return true;
+                }
+                return false;
+            });
+            
+            // Espiral principal rotante
+            const bpm = analysisData.bpm;
+            const beatPhase = (currentTime % (60 / bpm)) / (60 / bpm);
+            const mainRadius = 100 + Math.sin(beatPhase * Math.PI * 2) * 50;
+            
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rotation);
+            
+            const gradient = ctx.createLinearGradient(0, -mainRadius, 0, mainRadius);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(0.5, '#764ba2');
+            gradient.addColorStop(1, '#ff6b6b');
+            
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            for (let angle = 0; angle < Math.PI * 6; angle += 0.1) {
+                const r = (mainRadius / (Math.PI * 6)) * angle;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (angle === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+        
+        function resetVisualization() {
+            spirals = [];
+            rotation = 0;
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('timelineProgress').style.width = '0%';
+        }
+        
+        window.addEventListener('load', () => {
+            if (loadDataFromStorage() && initCanvas('visualizerCanvas')) {
+                setupTimeline();
+            }
+        });
+        
+        function setupTimeline() {
+            const timeline = document.getElementById('timeline');
+            analysisData.beats.forEach(beat => {
+                const m = document.createElement('div');
+                m.className = 'timeline-marker beat';
+                m.style.left = `${(beat / analysisData.duration) * 100}%`;
+                timeline.appendChild(m);
+            });
+        }
+    </script>
+</body>
+</html>
+

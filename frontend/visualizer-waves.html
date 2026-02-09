@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olas del Océano - BeatSenseAI</title>
+    <link rel="stylesheet" href="visualizer-common.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="back-btn" onclick="goBack()">← Volver</button>
+            <h1>🌊 Olas del Océano</h1>
+        </div>
+        <!-- Controles de audio mejorados -->
+        <div class="audio-controls">
+            <div class="seek-bar-container" id="seekBarContainer">
+                <div class="seek-bar" id="seekBar"><div class="seek-bar-handle"></div></div>
+            </div>
+            <div class="control-group">
+                <button class="control-btn secondary" onclick="skipBackward()" title="Retroceder 10s">⏪ -10s</button>
+                <button class="control-btn" id="playBtn" onclick="playAudio()">▶️ Reproducir</button>
+                <button class="control-btn pause" id="pauseBtn" onclick="pauseAudio()" style="display: none;">⏸️ Pausa</button>
+                <button class="control-btn secondary" onclick="skipForward()" title="Avanzar 10s">+10s ⏩</button>
+                <button class="control-btn stop" id="stopBtn" onclick="stopAudio()">⏹️ Detener</button>
+            </div>
+            <div class="control-group">
+                <label>Volumen:</label>
+                <div class="volume-control">
+                    <span>🔇</span>
+                    <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+                    <span>🔊</span>
+                    <span id="volumeDisplay" style="min-width: 50px; text-align: center;">100%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label>Velocidad:</label>
+                <div class="speed-control">
+                    <select id="speedSelect" class="speed-select" onchange="setPlaybackSpeed(this.value)">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1.0" selected>1.0x (Normal)</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2.0">2.0x</option>
+                    </select>
+                </div>
+                <div class="time-display-large" id="timeDisplayLarge">0:00 / 0:00</div>
+            </div>
+        </div>
+        <div class="visualizer-container">
+            <canvas id="visualizerCanvas"></canvas>
+        </div>
+        <div class="timeline" id="timeline"><div class="timeline-progress" id="timelineProgress"></div></div>
+        <div class="info-panel">
+            <div class="info-item"><div class="info-label">BPM</div><div class="info-value" id="bpmDisplay">-</div></div>
+            <div class="info-item"><div class="info-label">Tiempo</div><div class="info-value" id="timeDisplay">0:00 / 0:00</div></div>
+            <div class="info-item"><div class="info-label">Beats</div><div class="info-value" id="beatsCount">0</div></div>
+            <div class="info-item"><div class="info-label">Onsets</div><div class="info-value" id="onsetsCount">0</div></div>
+        </div>
+        <div class="error" id="error"></div>
+    </div>
+    <script src="visualizer-base.js"></script>
+    <script>
+        let waveOffset = 0;
+        let ripples = [];
+        
+        function triggerEffect(type) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const intensity = type === 'peak' ? 50 : type === 'beat' ? 30 : 20;
+            ripples.push({ x: centerX, y: centerY, radius: 0, maxRadius: intensity * 10, alpha: 0.8 });
+        }
+        
+        function drawVisualization(currentTime) {
+            // Fondo oceánico
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#001f3f');
+            gradient.addColorStop(0.5, '#003d7a');
+            gradient.addColorStop(1, '#0056b3');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            waveOffset += 0.05;
+            
+            // Múltiples capas de olas
+            for (let layer = 0; layer < 3; layer++) {
+                const waveHeight = 30 + layer * 20;
+                const waveSpeed = 0.02 + layer * 0.01;
+                const y = canvas.height * 0.6 + layer * 40;
+                
+                ctx.strokeStyle = `rgba(0, 150, 255, ${0.6 - layer * 0.15})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for (let x = 0; x < canvas.width; x += 2) {
+                    const wave = Math.sin((x / 50) + waveOffset * (1 + layer) + layer) * waveHeight;
+                    if (x === 0) ctx.moveTo(x, y + wave);
+                    else ctx.lineTo(x, y + wave);
+                }
+                ctx.stroke();
+            }
+            
+            // Ripples (ondas circulares)
+            ripples = ripples.filter(ripple => {
+                ripple.radius += 2;
+                ripple.alpha -= 0.02;
+                
+                if (ripple.alpha > 0 && ripple.radius < ripple.maxRadius) {
+                    ctx.strokeStyle = `rgba(100, 200, 255, ${ripple.alpha})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    return true;
+                }
+                return false;
+            });
+            
+            // Partículas de espuma
+            const bpm = analysisData.bpm;
+            const beatPhase = (currentTime % (60 / bpm)) / (60 / bpm);
+            for (let i = 0; i < 20; i++) {
+                const x = (canvas.width / 20) * i;
+                const wave = Math.sin((x / 50) + waveOffset) * 30;
+                const y = canvas.height * 0.6 + wave;
+                
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + Math.sin(beatPhase * Math.PI * 2 + i) * 0.2})`;
+                ctx.beginPath();
+                ctx.arc(x, y, 2 + Math.sin(beatPhase * Math.PI * 2 + i) * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function resetVisualization() {
+            ripples = [];
+            waveOffset = 0;
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('timelineProgress').style.width = '0%';
+        }
+        
+        window.addEventListener('load', () => {
+            if (loadDataFromStorage() && initCanvas('visualizerCanvas')) {
+                setupTimeline();
+            }
+        });
+        
+        function setupTimeline() {
+            const timeline = document.getElementById('timeline');
+            analysisData.beats.forEach(beat => {
+                const m = document.createElement('div');
+                m.className = 'timeline-marker beat';
+                m.style.left = `${(beat / analysisData.duration) * 100}%`;
+                timeline.appendChild(m);
+            });
+        }
+    </script>
+</body>
+</html>
+

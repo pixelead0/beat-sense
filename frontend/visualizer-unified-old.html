@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeatSenseAI - Visualizadores Unificados</title>
+    <link rel="stylesheet" href="menu.css">
+    <link rel="stylesheet" href="visualizer-common.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s;
+        }
+        
+        .upload-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .visualizer-selector-bar {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .selector-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .selector-group label {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .visualizer-select {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            background: white;
+            color: #333;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+            min-width: 250px;
+        }
+        
+        .visualizer-select:hover {
+            background: #f8f9ff;
+        }
+        
+        .file-status {
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #2e7d32;
+        }
+        
+        .file-status.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        #visualizerContainer {
+            margin-top: 20px;
+            min-height: 900px;
+        }
+        
+        #visualizerContainer iframe {
+            width: 100%;
+            height: 900px;
+            border: none;
+            border-radius: 15px;
+            background: #000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .loading-visualizer {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav-menu">
+        <div class="nav-container">
+            <a href="index.html" class="nav-link nav-logo">
+                <span class="nav-link-icon">🎵</span>
+                <span>BeatSenseAI</span>
+            </a>
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">
+                    <span class="nav-link-icon">📊</span>
+                    <span>Análisis</span>
+                </a>
+                <a href="visualizer-unified.html" class="nav-link">
+                    <span class="nav-link-icon">🎨</span>
+                    <span>Visualizadores</span>
+                </a>
+                <a href="visualizer.html" class="nav-link">
+                    <span class="nav-link-icon">✨</span>
+                    <span>Visualizador Simple</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>🎨 Visualizadores BeatSenseAI</h1>
+        <p class="subtitle">Cambia entre visualizadores sin salir de la página</p>
+        
+        <div class="upload-section">
+            <p style="margin-bottom: 15px; font-size: 16px;">Carga los archivos necesarios</p>
+            <div>
+                <input type="file" id="jsonInput" accept=".json">
+                <button class="upload-btn" onclick="document.getElementById('jsonInput').click()">
+                    📄 Cargar JSON
+                </button>
+                
+                <input type="file" id="audioInput" accept="audio/*">
+                <button class="upload-btn" onclick="document.getElementById('audioInput').click()">
+                    🎵 Cargar Audio
+                </button>
+            </div>
+            <div class="file-status" id="fileStatus"></div>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="visualizer-selector-bar" id="selectorBar" style="display: none;">
+            <div class="selector-group">
+                <label>Visualizador:</label>
+                <select id="visualizerSelect" class="visualizer-select" onchange="switchVisualizer(this.value)">
+                    <option value="">Selecciona un visualizador...</option>
+                    <option value="particles">💥 Partículas Explosivas</option>
+                    <option value="spectrum">📊 Espectro de Audio</option>
+                    <option value="circles">⭕ Círculos Concéntricos</option>
+                    <option value="matrix">🌧️ Matrix Musical</option>
+                    <option value="spiral">🌀 Espiral de Energía</option>
+                    <option value="waves">🌊 Olas del Océano</option>
+                    <option value="stars">⭐ Estrellas y Galaxias</option>
+                    <option value="fire">🔥 Fuego y Llamas</option>
+                </select>
+            </div>
+            <div class="file-status" id="statusDisplay"></div>
+        </div>
+        
+        <!-- Contenedor para visualizadores dinámicos -->
+        <div id="visualizerContainer"></div>
+    </div>
+    
+    <script src="menu.js"></script>
+    <script>
+        let analysisData = null;
+        let audioFile = null;
+        let audioUrl = null;
+        let currentVisualizer = null;
+        let visualizerScript = null;
+        
+        // Mapeo de visualizadores a sus archivos
+        const visualizerFiles = {
+            'particles': 'visualizer-particles.html',
+            'spectrum': 'visualizer-spectrum.html',
+            'circles': 'visualizer-circles.html',
+            'matrix': 'visualizer-matrix.html',
+            'spiral': 'visualizer-spiral.html',
+            'waves': 'visualizer-waves.html',
+            'stars': 'visualizer-stars.html',
+            'fire': 'visualizer-fire.html'
+        };
+        
+        // File input handlers
+        document.getElementById('jsonInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) await loadJSON(file);
+        });
+        
+        document.getElementById('audioInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) await loadAudio(file);
+        });
+        
+        async function loadJSON(file) {
+            try {
+                const text = await file.text();
+                analysisData = JSON.parse(text);
+                
+                if (!analysisData.beats || !analysisData.onsets || !analysisData.bpm) {
+                    throw new Error("JSON inválido: debe contener beats, onsets y bpm");
+                }
+                
+                updateStatus();
+                hideError();
+            } catch (error) {
+                showError(`Error al cargar JSON: ${error.message}`);
+                analysisData = null;
+            }
+        }
+        
+        async function loadAudio(file) {
+            try {
+                audioFile = file;
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                audioUrl = URL.createObjectURL(file);
+                updateStatus();
+                hideError();
+            } catch (error) {
+                showError(`Error al cargar audio: ${error.message}`);
+                audioFile = null;
+            }
+        }
+        
+        function updateStatus() {
+            const statusDiv = document.getElementById('fileStatus');
+            const statusDisplay = document.getElementById('statusDisplay');
+            const selectorBar = document.getElementById('selectorBar');
+            
+            let status = [];
+            if (analysisData) {
+                status.push(`✅ JSON: ${analysisData.bpm.toFixed(1)} BPM, ${analysisData.beats.length} beats`);
+            } else {
+                status.push('❌ JSON no cargado');
+            }
+            
+            if (audioFile) {
+                status.push(`✅ Audio: ${audioFile.name}`);
+            } else {
+                status.push('❌ Audio no cargado');
+            }
+            
+            statusDiv.innerHTML = status.join('<br>');
+            statusDisplay.innerHTML = status.join(' | ');
+            
+            if (analysisData && audioFile) {
+                selectorBar.style.display = 'flex';
+                statusDiv.style.background = '#e8f5e9';
+                statusDiv.className = 'file-status';
+            } else {
+                selectorBar.style.display = 'none';
+                statusDiv.style.background = '#ffebee';
+                statusDiv.className = 'file-status error';
+            }
+        }
+        
+        async function switchVisualizer(type) {
+            if (!type) {
+                const container = document.getElementById('visualizerContainer');
+                container.innerHTML = '';
+                currentVisualizer = null;
+                // Detener audio si está reproduciéndose
+                if (window.currentAudioElement) {
+                    window.currentAudioElement.pause();
+                    window.currentAudioElement = null;
+                }
+                return;
+            }
+            
+            if (!analysisData || !audioFile) {
+                showError("Por favor carga primero el JSON y el audio");
+                document.getElementById('visualizerSelect').value = '';
+                return;
+            }
+            
+            try {
+                // Detener visualizador anterior si existe
+                if (window.currentAudioElement) {
+                    window.currentAudioElement.pause();
+                    window.currentAudioElement = null;
+                }
+                if (window.currentAnimationId) {
+                    cancelAnimationFrame(window.currentAnimationId);
+                    window.currentAnimationId = null;
+                }
+                
+                // Guardar datos en sessionStorage
+                sessionStorage.setItem('analysisData', JSON.stringify(analysisData));
+                sessionStorage.setItem('audioUrl', audioUrl);
+                
+                // Cargar el HTML del visualizador
+                const response = await fetch(visualizerFiles[type]);
+                if (!response.ok) throw new Error(`No se pudo cargar ${visualizerFiles[type]}`);
+                
+                const html = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Extraer el contenido del contenedor
+                const visualizerContainer = doc.querySelector('.container');
+                if (!visualizerContainer) throw new Error('Estructura HTML no válida');
+                
+                // Remover elementos no necesarios
+                const nav = visualizerContainer.querySelector('.nav-menu');
+                if (nav) nav.remove();
+                const header = visualizerContainer.querySelector('.header');
+                if (header) {
+                    const backBtn = header.querySelector('.back-btn');
+                    if (backBtn) backBtn.remove();
+                }
+                
+                // Insertar contenido
+                const container = document.getElementById('visualizerContainer');
+                container.innerHTML = '';
+                container.appendChild(visualizerContainer);
+                
+                // Cargar CSS si no está cargado
+                if (!document.querySelector('link[href="visualizer-common.css"]')) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = 'visualizer-common.css';
+                    document.head.appendChild(link);
+                }
+                
+                // Cargar scripts
+                await loadVisualizerScripts(doc);
+                
+                // Esperar a que los scripts se carguen e inicializar
+                await new Promise(resolve => setTimeout(resolve, 200));
+                
+                // Inicializar visualizador
+                try {
+                    // Llamar a loadDataFromStorage si existe
+                    if (typeof loadDataFromStorage === 'function') {
+                        const loaded = loadDataFromStorage();
+                        if (!loaded) {
+                            throw new Error('No se pudieron cargar los datos');
+                        }
+                    }
+                    
+                    // Inicializar canvas
+                    const canvas = container.querySelector('#visualizerCanvas');
+                    if (canvas) {
+                        if (typeof initCanvas === 'function') {
+                            initCanvas('visualizerCanvas');
+                        } else {
+                            // Inicialización manual del canvas
+                            canvas.width = canvas.offsetWidth;
+                            canvas.height = canvas.offsetHeight;
+                        }
+                    }
+                    
+                    // Llamar a setupTimeline si existe
+                    if (typeof setupTimeline === 'function') {
+                        setupTimeline();
+                    }
+                    
+                } catch (error) {
+                    console.error('Error inicializando visualizador:', error);
+                    showError(`Error al inicializar: ${error.message}`);
+                }
+                
+                currentVisualizer = type;
+                
+            } catch (error) {
+                showError(`Error al cargar visualizador: ${error.message}`);
+                console.error(error);
+            }
+        }
+        
+        async function loadVisualizerScripts(doc) {
+            // Cargar visualizer-base.js si no está cargado
+            if (!window.loadDataFromStorage) {
+                await loadScript('visualizer-base.js');
+            }
+            
+            // Cargar scripts externos del visualizador
+            const externalScripts = doc.querySelectorAll('script[src]');
+            for (const script of externalScripts) {
+                const src = script.getAttribute('src');
+                if (src && !document.querySelector(`script[src="${src}"]`)) {
+                    // Evitar cargar menu.js de nuevo
+                    if (src.includes('menu.js')) continue;
+                    await loadScript(src);
+                }
+            }
+            
+            // Ejecutar scripts inline del visualizador en orden
+            const inlineScripts = doc.querySelectorAll('script:not([src])');
+            for (const script of inlineScripts) {
+                try {
+                    // Crear un nuevo script y ejecutarlo
+                    const newScript = document.createElement('script');
+                    // Preservar el contexto - envolver en función para evitar conflictos
+                    const scriptContent = script.textContent;
+                    newScript.textContent = scriptContent;
+                    document.body.appendChild(newScript);
+                    // Remover después de ejecutar para evitar duplicados
+                    setTimeout(() => newScript.remove(), 100);
+                } catch (error) {
+                    console.error('Error ejecutando script inline:', error);
+                }
+            }
+        }
+        
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                // Verificar si ya está cargado
+                const existing = document.querySelector(`script[src="${src}"]`);
+                if (existing) {
+                    resolve();
+                    return;
+                }
+                
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = () => {
+                    console.log(`✅ Script cargado: ${src}`);
+                    resolve();
+                };
+                script.onerror = (error) => {
+                    console.error(`❌ Error cargando script: ${src}`, error);
+                    reject(new Error(`No se pudo cargar ${src}`));
+                };
+                document.body.appendChild(script);
+            });
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+        
+        function hideError() {
+            document.getElementById('error').classList.remove('show');
+        }
+        
+        // Limpiar al salir
+        window.addEventListener('beforeunload', () => {
+            if (audioUrl) {
+                URL.revokeObjectURL(audioUrl);
+            }
+        });
+    </script>
+</body>
+</html>
+

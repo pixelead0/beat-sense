@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Musical - BeatSenseAI</title>
+    <link rel="stylesheet" href="visualizer-common.css">
+    <style>
+        body { background: #000; }
+        .container { background: #0a0a0a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="back-btn" onclick="goBack()">← Volver</button>
+            <h1 style="color: #00ff00;">🌧️ Matrix Musical</h1>
+        </div>
+        <!-- Controles de audio mejorados -->
+        <div class="audio-controls">
+            <div class="seek-bar-container" id="seekBarContainer">
+                <div class="seek-bar" id="seekBar"><div class="seek-bar-handle"></div></div>
+            </div>
+            <div class="control-group">
+                <button class="control-btn secondary" onclick="skipBackward()" title="Retroceder 10s">⏪ -10s</button>
+                <button class="control-btn" id="playBtn" onclick="playAudio()">▶️ Reproducir</button>
+                <button class="control-btn pause" id="pauseBtn" onclick="pauseAudio()" style="display: none;">⏸️ Pausa</button>
+                <button class="control-btn secondary" onclick="skipForward()" title="Avanzar 10s">+10s ⏩</button>
+                <button class="control-btn stop" id="stopBtn" onclick="stopAudio()">⏹️ Detener</button>
+            </div>
+            <div class="control-group">
+                <label>Volumen:</label>
+                <div class="volume-control">
+                    <span>🔇</span>
+                    <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+                    <span>🔊</span>
+                    <span id="volumeDisplay" style="min-width: 50px; text-align: center;">100%</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label>Velocidad:</label>
+                <div class="speed-control">
+                    <select id="speedSelect" class="speed-select" onchange="setPlaybackSpeed(this.value)">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1.0" selected>1.0x (Normal)</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2.0">2.0x</option>
+                    </select>
+                </div>
+                <div class="time-display-large" id="timeDisplayLarge">0:00 / 0:00</div>
+            </div>
+        </div>
+        <div class="visualizer-container">
+            <canvas id="visualizerCanvas"></canvas>
+        </div>
+        <div class="timeline" id="timeline"><div class="timeline-progress" id="timelineProgress"></div></div>
+        <div class="info-panel">
+            <div class="info-item"><div class="info-label">BPM</div><div class="info-value" id="bpmDisplay">-</div></div>
+            <div class="info-item"><div class="info-label">Tiempo</div><div class="info-value" id="timeDisplay">0:00 / 0:00</div></div>
+            <div class="info-item"><div class="info-label">Beats</div><div class="info-value" id="beatsCount">0</div></div>
+            <div class="info-item"><div class="info-label">Onsets</div><div class="info-value" id="onsetsCount">0</div></div>
+        </div>
+        <div class="error" id="error"></div>
+    </div>
+    <script src="visualizer-base.js"></script>
+    <script>
+        const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+        let columns = [];
+        const fontSize = 14;
+        
+        function triggerEffect(type) {
+            // Acelerar columnas en beats
+            columns.forEach(col => {
+                if (Math.random() > 0.7) {
+                    col.speed *= 1.5;
+                    setTimeout(() => col.speed /= 1.5, 200);
+                }
+            });
+        }
+        
+        function initColumns() {
+            const columnCount = Math.floor(canvas.width / fontSize);
+            columns = [];
+            for (let i = 0; i < columnCount; i++) {
+                columns.push({
+                    x: i * fontSize,
+                    y: Math.random() * canvas.height,
+                    speed: 1 + Math.random() * 3,
+                    length: 10 + Math.random() * 20
+                });
+            }
+        }
+        
+        function drawVisualization(currentTime) {
+            // Fondo negro con efecto de desvanecimiento
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (columns.length === 0) initColumns();
+            
+            ctx.font = `${fontSize}px monospace`;
+            
+            columns.forEach(col => {
+                // Resetear columna si sale de pantalla
+                if (col.y > canvas.height + col.length * fontSize) {
+                    col.y = -col.length * fontSize;
+                    col.speed = 1 + Math.random() * 3;
+                }
+                
+                // Dibujar caracteres de la columna
+                for (let i = 0; i < col.length; i++) {
+                    const y = col.y + i * fontSize;
+                    if (y > 0 && y < canvas.height) {
+                        const alpha = 1 - (i / col.length);
+                        const char = chars[Math.floor(Math.random() * chars.length)];
+                        
+                        // Primer carácter en blanco brillante
+                        if (i === 0) {
+                            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                            ctx.shadowBlur = 10;
+                            ctx.shadowColor = '#00ff00';
+                        } else {
+                            ctx.fillStyle = `rgba(0, 255, 0, ${alpha * 0.5})`;
+                            ctx.shadowBlur = 0;
+                        }
+                        
+                        ctx.fillText(char, col.x, y);
+                    }
+                }
+                
+                col.y += col.speed;
+            });
+        }
+        
+        function resetVisualization() {
+            columns = [];
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('timelineProgress').style.width = '0%';
+        }
+        
+        window.addEventListener('load', () => {
+            if (loadDataFromStorage() && initCanvas('visualizerCanvas')) {
+                setupTimeline();
+            }
+        });
+        
+        function setupTimeline() {
+            const timeline = document.getElementById('timeline');
+            analysisData.beats.forEach(beat => {
+                const m = document.createElement('div');
+                m.className = 'timeline-marker beat';
+                m.style.left = `${(beat / analysisData.duration) * 100}%`;
+                timeline.appendChild(m);
+            });
+        }
+    </script>
+</body>
+</html>
+
