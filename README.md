@@ -15,8 +15,8 @@ Extract **BPM**, **beat timings**, **onsets**, **energy peaks**, and rhythmic st
 **Prerequisites:** Python 3.8+, `pip`
 
 ```bash
-git clone https://github.com/pixelead0/BeatSense.git
-cd BeatSense
+git clone https://github.com/pixelead0/beat-sense.git
+cd beat-sense
 ./setup.sh
 ./start_server.sh
 ```
@@ -62,7 +62,7 @@ Compatible with FNF, StepMania, OSU! and custom engines. See [docs/API.md](docs/
 ## Project structure
 
 ```
-BeatSense/
+beat-sense/
 ├── backend/              # FastAPI service
 │   ├── main.py           # API and analysis
 │   └── requirements.txt
@@ -126,7 +126,7 @@ More: [docs/INSTALL.md](docs/INSTALL.md#troubleshooting)
 **Requisitos:** Python 3.8+, pip
 
 ```bash
-cd BeatSense
+cd beat-sense
 ./setup.sh
 ./start_server.sh
 ```

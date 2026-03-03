@@ -16,8 +16,8 @@ Be respectful and constructive. This project aims to help developers build rhyth
 
 1. **Clone and install**
    ```bash
-   git clone https://github.com/pixelead0/BeatSense.git
-   cd BeatSense
+   git clone https://github.com/pixelead0/beat-sense.git
+   cd beat-sense
    ./setup.sh
    ```
 
