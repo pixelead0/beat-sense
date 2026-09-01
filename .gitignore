@@ -34,6 +34,10 @@ resultado.json
 # Local test audio (add your own; use examples/ for small samples)
 test.mp3
 
+# Downloaded from GitHub Releases (`make samples`)
+examples/audio/**
+!examples/audio/.gitignore
+
 # IDEs
 .vscode/
 .idea/
@@ -44,3 +48,4 @@ test.mp3
 .DS_Store
 Thumbs.db
 
+music/
