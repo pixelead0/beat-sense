@@ -1,12 +1,88 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BeatSenseAI - Music Analysis Tool</title>
+  <title>BeatSense</title>
+  <link rel="stylesheet" href="/css/player.css?v=4">
+  <script src="/js/modplayer/utils.js"></script>
+  <script src="/js/modplayer/pt.js?v=6"></script>
+  <script src="/js/modplayer/st3.js?v=6"></script>
+  <script src="/js/modplayer/ft2.js?v=6"></script>
+  <script src="/js/modplayer/player.js?v=7"></script>
+  <script src="/js/ahx.js?v=1"></script>
+  <script src="/js/ahxplayer.js?v=1"></script>
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.js"></script>
+  <div class="brand">BeatSense</div>
+  <div class="player-layout">
+    <aside class="library-pane">
+      <div class="pane-header">
+        <h2>Biblioteca</h2>
+        <span class="count" id="trackCount">0 pistas</span>
+      </div>
+      <input id="filter" class="filter" type="search" placeholder="Filtrar grupo o canción">
+      <p id="libMsg" class="muted">Cargando biblioteca…</p>
+      <div id="groupList" class="group-list"></div>
+    </aside>
+    <section class="stage">
+      <p class="label">Ahora suena</p>
+      <h1 id="nowTitle">Elige una pista de la biblioteca</h1>
+      <p class="meta" id="nowMeta">listo</p>
+
+      <div class="player-bar">
+        <div class="seek-row">
+          <span id="timeCur" class="time">0:00</span>
+          <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" disabled>
+          <span id="timeDur" class="time">0:00</span>
+        </div>
+        <div class="controls-row">
+          <div class="transport">
+            <button type="button" id="btnPrev" title="Pista anterior">⏮</button>
+            <button type="button" id="btnPlay" class="play-main" title="Reproducir / pausa">▶</button>
+            <button type="button" id="btnStop" title="Detener">⏹</button>
+            <button type="button" id="btnNext" title="Pista siguiente">⏭</button>
+          </div>
+          <div class="modes">
+            <button type="button" id="btnRepeat" class="mode on" title="Repetir: lista">🔁</button>
+            <button type="button" id="btnShuffle" class="mode" title="Aleatorio">🔀</button>
+          </div>
+          <div class="volume-row">
+            <button type="button" id="btnMute" title="Silencio">🔊</button>
+            <input id="volume" class="volume" type="range" min="0" max="100" value="80" title="Volumen">
+          </div>
+        </div>
+      </div>
+
+      <div class="viz-bar">
+        <label>
+          Visualizador
+          <select id="vizSelect">
+            <option value="tracker" selected>Tracker</option>
+            <option value="channels">Canales</option>
+            <option value="spectrum">Espectro</option>
+            <option value="particles">Partículas</option>
+            <option value="circles">Círculos</option>
+            <option value="matrix">Matrix</option>
+            <option value="python">Python</option>
+          </select>
+        </label>
+      </div>
+      <div class="viz-stage">
+        <canvas id="vizCanvas" class="viz-canvas" width="960" height="420" hidden></canvas>
+        <div id="trackerView" class="tracker-view">
+          <p id="trackerEmpty" class="tracker-empty">Elige un .mod / .xm / .s3m para ver el patrón</p>
+          <div id="modpattern" class="tracker-pattern"></div>
+          <div id="modchannels" class="tracker-channels" hidden>
+            <div id="odd-channels"></div>
+            <div id="even-channels"></div>
+          </div>
+          <div id="modsamples" class="tracker-samples"></div>
+        </div>
+      </div>
+      <p id="playError" class="lib-error" hidden></p>
+    </section>
+  </div>
+  <script type="module" src="/js/app.js?v=15"></script>
 </body>
 </html>
