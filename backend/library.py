@@ -1,7 +1,6 @@
 """Local chiptune library served to the BeatSense player."""
 import os
 from pathlib import Path
-from urllib.parse import unquote
 
 from fastapi import HTTPException
 
@@ -71,8 +70,6 @@ def resolve_track(group: str, name: str) -> Path:
     if not root.is_dir():
         raise HTTPException(status_code=404, detail="Biblioteca de música no encontrada")
 
-    group = unquote(group or "")
-    name = unquote(name or "")
     if not group or not name or "/" in group or "/" in name or "\\" in group or "\\" in name:
         raise HTTPException(status_code=400, detail="Ruta de pista inválida")
 
